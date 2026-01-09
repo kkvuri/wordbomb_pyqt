@@ -5,6 +5,17 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, pyqtSignal
 from engine.worker import SearchWorker
 from ui.word_item import WordItem
+from PyQt6.QtGui import QKeyEvent  # make sure this import exists at the top
+from PyQt6.QtWidgets import QLineEdit
+from PyQt6.QtGui import QKeyEvent
+
+class SingleLetterLineEdit(QLineEdit):
+    """QLineEdit that keeps only the last letter typed."""
+    def keyPressEvent(self, event: QKeyEvent):
+        text = event.text()
+        if text.isalpha():  # only letters
+            self.setText(text.lower())  # replace old text
+        super().keyPressEvent(event)  # allow Enter, Backspace, etc.
 
 class MainWindow(QWidget):
     enterPressed = pyqtSignal()
@@ -32,6 +43,8 @@ class MainWindow(QWidget):
         self.view.setStyleSheet("background:#000;border:none;")
         root.addWidget(self.view, stretch=1)
 
+
+
         # ===== CARD =====
         card = QWidget()
         card.setStyleSheet("""
@@ -51,8 +64,7 @@ class MainWindow(QWidget):
         """)
         self.suffix.returnPressed.connect(self.enterPressed.emit)
 
-        # letter
-        self.letter = QLineEdit()
+        self.letter = SingleLetterLineEdit()
         self.letter.setMaxLength(1)
         self.letter.setPlaceholderText("LETTER")
         self.letter.setStyleSheet("""
@@ -61,7 +73,9 @@ class MainWindow(QWidget):
             font-size:16px;
             padding:4px;
         """)
-        self.letter.returnPressed.connect(self.enterPressed.emit)
+        self.letter.returnPressed.connect(self.enterPressed.emit)  # now works like suffix box
+
+
 
         row = QHBoxLayout()
         row.addWidget(self.suffix)
@@ -75,6 +89,8 @@ class MainWindow(QWidget):
         self.mode = QComboBox()
         self.mode.addItems(["standard", "pointer"])
         self.mode.setStyleSheet("background:#111827;color:white;")
+
+
 
         def toggle_btn(text):
             b = QPushButton(text)
@@ -110,6 +126,20 @@ class MainWindow(QWidget):
         root.addWidget(self.status)
 
         self.suffix.setFocus()
+
+        # ===== TAB FOCUS SETTINGS =====
+        # Only suffix and letter boxes are focusable
+        self.suffix.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.letter.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
+        self.mode.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.long_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.variety_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.chain_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.suco_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.view.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.status.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
 
     def set_engine(self, engine):
         self.engine = engine
@@ -173,9 +203,14 @@ class MainWindow(QWidget):
             return y + max_height + 10
 
         # ===== HERO ROW (RED – SUFFIX PRIORITY) =====
-        # Pick top 3 longest words for hero row (no substring filter)
         words_no_letter = [r["word"] for r in self.engine.search(suffix, "")]
-        hero = sorted(words_no_letter, key=len, reverse=True)[:3]
+
+        if self.long_btn.isChecked():
+            hero = sorted(words_no_letter, key=len)[:3]
+        else:
+            hero = sorted(words_no_letter, key=len, reverse=True)[:3]
+            
+
 
 
 
