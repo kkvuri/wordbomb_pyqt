@@ -1,0 +1,7 @@
+CERTAIN = "#ff5fa2"
+API = "#ffffff"
+DICT = "#81c784"
+BACKUP = "#ffd54f"
+LETTER = "#9575cd"
+ANCHOR_BLUE = "#42a5f5"
+ANCHOR_ORANGE = "#ff9800"
