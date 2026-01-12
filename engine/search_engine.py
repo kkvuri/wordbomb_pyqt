@@ -1,15 +1,13 @@
 # engine/search_engine.py
 
-from datetime import datetime
-
 class SearchEngine:
     def __init__(self, state):
         self.state = state  # holds dicts, modes, toggles, archives
 
-    def search(self, suffix, letter):
+    def search(self, suffix, letter, include_api: bool = True):
         """
         Returns list[ {word, source, color_flags} ] filtered properly.
-        No MAX_SUFFIX_LEN limit.
+        include_api=False makes it instant (local only).
         """
         suffix = suffix.upper() if suffix else ""
         letter = letter.lower() if letter else ""
@@ -24,13 +22,16 @@ class SearchEngine:
 
         results = []
 
-        # Get words from all sources; filtering done inside state methods
+        # local first
         results.extend(self.state.get_certain_words(suffix, letter))
-        results.extend(self.state.get_api_words(suffix, letter))
         results.extend(self.state.get_dict_words(suffix, letter))
-        results.extend(self.state.get_backup_words(suffix, letter))
 
-        # Remove duplicates, archived, add colors, and sort
-        results = self.state.finalize(results)
+        # backup if you have it (safe if returns [])
+        if hasattr(self.state, "get_backup_words"):
+            results.extend(self.state.get_backup_words(suffix, letter))
 
-        return results
+        # API last (slow)
+        if include_api:
+            results.extend(self.state.get_api_words(suffix, letter))
+
+        return self.state.finalize(results)
